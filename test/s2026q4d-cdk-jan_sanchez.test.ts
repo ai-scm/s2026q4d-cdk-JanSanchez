@@ -22,6 +22,24 @@ test('creates a private bucket and deploys the hola mundo text file', () => {
   const template = Template.fromStack(stack);
 
   template.resourceCountIs('AWS::S3::Bucket', 1);
+  template.hasResourceProperties('AWS::Lambda::Function', {
+    Environment: {
+      Variables: {
+        BUCKET_NAME: Match.anyValue(),
+      },
+    },
+  });
+  template.hasResourceProperties('AWS::IAM::Policy', {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Action: Match.arrayWith(['s3:PutObject']),
+          Effect: 'Allow',
+          Resource: Match.anyValue(),
+        }),
+      ]),
+    },
+  });
   template.hasResourceProperties('Custom::CDKBucketDeployment', {
     DestinationBucketName: Match.anyValue(),
     SourceBucketNames: Match.anyValue(),
