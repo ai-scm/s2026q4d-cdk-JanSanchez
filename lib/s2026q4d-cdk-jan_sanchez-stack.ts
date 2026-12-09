@@ -1,6 +1,6 @@
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-// Import the Lambda module
+import * as path from 'path';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
@@ -13,35 +13,7 @@ export class S2026Q4DCdkJanSanchezStack extends cdk.Stack {
     const myFunction = new lambda.Function(this, "HelloWorldFunction", {
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
-      code: lambda.Code.fromInline(`
-        const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
-        const s3 = new S3Client({});
-
-        exports.handler = async function(event) {
-          try {
-            await s3.send(new PutObjectCommand({
-              Bucket: process.env.BUCKET_NAME,
-              Key: 'hola-mundo.txt',
-              Body: 'hola mundo',
-              ContentType: 'text/plain; charset=utf-8',
-            }));
-
-            return {
-              statusCode: 200,
-              body: JSON.stringify({
-                message: 'Hello World!',
-                savedTo: 'hola-mundo.txt',
-              }),
-            };
-          } catch (error) {
-            console.error('Error saving hola-mundo.txt to S3:', error);
-            return {
-              statusCode: 500,
-              body: JSON.stringify({ message: 'Could not save the file to S3' }),
-            };
-          }
-        };
-      `),
+      code: lambda.Code.fromAsset(path.join(__dirname, '../lambda')),
     });
 
     const myFunctionUrl = myFunction.addFunctionUrl({
@@ -60,11 +32,13 @@ export class S2026Q4DCdkJanSanchezStack extends cdk.Stack {
         s3deploy.Source.data('hola-mundo.txt', 'hola mundo'),
       ],
       destinationBucket: helloBucket,
+      // Keep the per-invocation files created by HelloWorldFunction on later deploys.
+      prune: false,
     });
 
     // Give the application Lambda permission to write only this object.
     myFunction.addEnvironment('BUCKET_NAME', helloBucket.bucketName);
-    helloBucket.grantPut(myFunction, 'hola-mundo.txt');
+    helloBucket.grantPut(myFunction, 'hola-mundo-*.txt');
 
     new cdk.CfnOutput(this, 'HelloWorldBucketName', {
       value: helloBucket.bucketName,

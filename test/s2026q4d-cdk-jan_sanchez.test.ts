@@ -10,6 +10,10 @@ test('creates the Lambda function and URL', () => {
   template.hasResourceProperties('AWS::Lambda::Function', {
     Runtime: 'nodejs24.x',
     Handler: 'index.handler',
+    Code: {
+      S3Bucket: Match.anyValue(),
+      S3Key: Match.anyValue(),
+    },
   });
   template.hasResourceProperties('AWS::Lambda::Url', {
     AuthType: 'NONE',
@@ -44,5 +48,6 @@ test('creates a private bucket and deploys the hola mundo text file', () => {
     DestinationBucketName: Match.anyValue(),
     SourceBucketNames: Match.anyValue(),
     SourceObjectKeys: Match.anyValue(),
+    Prune: false,
   });
 });
